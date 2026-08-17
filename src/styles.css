@@ -1,16 +1,14 @@
 :root {
-  --paper: #f4efe8;
-  --cream: #fffaf4;
-  --ink: #2b221c;
-  --muted: #7a6d63;
-  --line: #e4d8cc;
+  --paper: #f3f1ee;
+  --cream: #fffcf8;
+  --ink: #1f1b18;
+  --muted: #5c554e;
+  --line: #ddd4c8;
   --wine: #7a3148;
   --wine-deep: #5e2436;
-  --gold: #b0894f;
-  --gold-soft: rgba(176, 137, 79, 0.16);
-  --shadow: 0 18px 50px rgba(43, 34, 28, 0.08);
-  --serif: 'Cormorant Garamond', Georgia, serif;
-  --sans: 'Outfit', system-ui, sans-serif;
+  --gold: #8a6a3b;
+  --shadow: 0 10px 30px rgba(31, 27, 24, 0.06);
+  --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
 }
 
 *,
@@ -31,7 +29,7 @@ body {
 }
 
 body {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.5;
 }
 
@@ -56,11 +54,10 @@ body {
 
 h1 {
   margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(2.6rem, 6vw, 4.4rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-size: 1.85rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .hero-copy {
@@ -134,9 +131,8 @@ h1 {
 }
 
 .drop-title {
-  font-family: var(--serif);
-  font-size: 1.7rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 650;
 }
 
 .drop-sub,
@@ -192,12 +188,11 @@ h1 {
 .card h3,
 .print-bar-title {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .print-toolbar h2 {
-  font-size: 2rem;
+  font-size: 1.35rem;
 }
 
 .file-chip {
@@ -217,7 +212,7 @@ h1 {
 }
 
 .card h3 {
-  font-size: 1.45rem;
+  font-size: 1.1rem;
 }
 
 .card-help {
@@ -361,8 +356,7 @@ h1 {
 
 .preview-sale {
   font-size: 0.95rem;
-  font-weight: 600;
-  font-family: var(--serif);
+  font-weight: 650;
 }
 
 .preview-barcode {

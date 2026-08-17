@@ -11,18 +11,18 @@ function formatMoney(amount: number | null): string {
 }
 
 export function rowToPayload(row: InventoryRow): LabelPayload {
-  const retail = row.retailPrice
-  const sale = row.salePrice
-  const msrp = formatMoney(retail)
-  const salePrice = formatMoney(sale != null && sale > 0 ? sale : retail)
   const itemNumber = row.itemNumber || row.itemName
+  const retail = row.retailPrice
+  const sale = row.salePrice != null && row.salePrice > 0 ? row.salePrice : null
+  const msrp = formatMoney(retail)
+  const salePrice = formatMoney(sale ?? retail)
 
   return {
     itemNumber,
     vendorCode: row.vendorCode,
     deptCode: row.deptCode,
     itemName: row.itemName,
-    size: row.size || '—',
+    size: String(row.size || '—'),
     color: row.color || '—',
     msrp,
     salePrice,

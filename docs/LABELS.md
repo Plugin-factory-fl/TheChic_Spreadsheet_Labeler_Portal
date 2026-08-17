@@ -1,49 +1,35 @@
 # Label design
 
-Printed labels match the **Labels** experience in BridalLive Helper: Avery 5160 geometry, a 3×10 sheet grid, PDF preview, and print at 100% scale.
+Printed labels use Avery 5160 geometry on US Letter, portrait. Each sticker is **2.625" wide × 1" tall**.
 
-Field placement follows the boutique’s BridalLive product tag plus the helper’s stock Avery layout.
+## Spreadsheet scan
 
-## Avery 5160 sheet
+The parser finds the header row by exact column names, then maps only those names:
+
+| Spreadsheet column | Label field |
+| --- | --- |
+| Item # (or Barcode) | Barcode and `Item #` |
+| Vendor Code | Top left |
+| Dept Code | Top left |
+| Description / Long Description | Available colors (top left) |
+| Color | Boxed color (this item) |
+| Size | Boxed size (this item) |
+| Retail Price | Struck-through original, only if it differs from sale |
+| Sale Price | Large price |
+| O/H Qty | Copies, when that option is on |
+
+`Item Number` is used only if there is no `Item #` / `Barcode` column. `Accent Color`, `In Stock`, and cost columns are ignored.
+
+## Avery 5160 sheet (portrait)
 
 | Property | Value |
 | --- | --- |
-| Label size | 2.625" × 1" |
-| Sheet | 8.5" × 11" US Letter |
+| Page | 8.5" × 11" |
 | Grid | 3 columns × 10 rows |
-| Top margin | 0.5" |
-| Left margin | 0.1875" (3/16") |
-| Vertical pitch | 1" |
-| Horizontal pitch | 2.75" |
+| Label | 2.625" × 1" |
+| Top / bottom margin | 0.5" |
+| Left / right margin | 0.1875" |
+| Horizontal pitch | 2.75" (1/8" gap) |
+| Vertical pitch | 1" (labels touch) |
 
-Compatible product numbers: 5160, 8160, 5260, 8460.
-
-## Grid: begin and end
-
-Staff click **Begin** on the first empty label on a partially used sheet, then **End** on the last label to fill on that sheet. Labels fill left to right, top to bottom.
-
-If more labels are selected than slots in that range, leftover labels continue on the next page starting at row 1, column 1.
-
-## Layout on each label
-
-```
-variants (from Description)          [ size ]
-vendor · dept                        [ color ]
-orig retail (struck through)         barcode
-sale price                           Item # 12345
-```
-
-BridalLive tag fields used:
-
-- Vendor Code
-- Department Code
-- Item Name
-- Sale Price
-- Retail Price (`orig:`)
-- Color
-- Size
-- Item # (barcode value)
-
-## Source of the print flow
-
-Ported from `BridalLiveHelper_CE SOURCE CODE/src/labels/` (`templates.ts`, `layout.ts`, `barcode.ts`, `draw-label.ts`, `pdf.ts`) and the Labels panel grid in `src/panel/views/labels.ts`.
+Printing fills left to right, top to bottom. Print at **100% scale**.

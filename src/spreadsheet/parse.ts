@@ -5,6 +5,9 @@ function cellString(row: unknown[], index: number | undefined): string {
   if (index == null) return ''
   const value = row[index]
   if (value == null || value === '') return ''
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Number.isInteger(value) ? String(value) : String(value)
+  }
   return String(value).replace(/\s+/g, ' ').trim()
 }
 

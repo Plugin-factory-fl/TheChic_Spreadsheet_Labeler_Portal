@@ -101,9 +101,9 @@ function paintPreview() {
   }
   const label = rowToPayload(row)
   preview.innerHTML = `
-    <div class="preview-variants">${escapeHtml(label.variantColors.join(' ') || label.color)}</div>
+    <div class="preview-variants">${escapeHtml([label.vendorCode, label.deptCode].filter(Boolean).join('  ') || label.variantColors.join(', ') || label.color)}</div>
     <div class="preview-box">${escapeHtml(label.size)}<br />${escapeHtml(label.color)}</div>
-    <div class="preview-msrp">${escapeHtml(label.msrp)}</div>
+    <div class="preview-msrp">${label.msrp !== label.salePrice && label.msrp !== '$—' ? escapeHtml(label.msrp) : ''}</div>
     <div class="preview-barcode"></div>
     <div class="preview-sale">${escapeHtml(label.salePrice)}</div>
     <div class="preview-item">Item # ${escapeHtml(label.itemNumber)}</div>

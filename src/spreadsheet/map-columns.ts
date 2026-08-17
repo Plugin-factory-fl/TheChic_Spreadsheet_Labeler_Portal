@@ -1,40 +1,52 @@
 import type { ColumnKey } from './types'
 
+/**
+ * Exact header names after normalizeHeader().
+ * First alias that matches an unused column wins — order is a preference list.
+ */
 const ALIASES: Record<ColumnKey, string[]> = {
-  itemNumber: ['item #', 'item number', 'item no', 'itemnum', 'barcode'],
+  itemNumber: ['barcode', 'item #', 'item no', 'item number', 'itemnum', 'sku'],
   vendorCode: ['vendor code', 'vendorcode'],
   deptCode: ['dept code', 'department code'],
   itemName: ['item name'],
   description: ['description'],
   longDescription: ['long description', 'long desc'],
-  vendorItemName: ['vendor item name', 'vendor item'],
+  vendorItemName: ['vendor item name'],
   color: ['color', 'colour'],
   size: ['size'],
-  quantity: ['o/h qty', 'oh qty', 'on hand qty', 'quantity'],
+  quantity: ['o h qty', 'oh qty', 'o/h qty', 'on hand qty', 'quantity'],
   retailPrice: ['retail price', 'msrp'],
   salePrice: ['sale price'],
 }
 
-function normalizeHeader(value: unknown): string {
+/** Headers that must never be used for a shorter alias (exact match only). */
+const BLOCKED: Partial<Record<ColumnKey, string[]>> = {
+  color: ['accent color'],
+  description: ['long description', 'long desc'],
+  quantity: ['in stock', 'in stock read only', 'reorder point'],
+  retailPrice: ['order cost', 'inventory cost', 'sale price'],
+  itemNumber: [],
+}
+
+export function normalizeHeader(value: unknown): string {
   return String(value ?? '')
+    .replace(/^\uFEFF/, '')
     .toLowerCase()
     .replace(/\u00a0/g, ' ')
-    .replace(/[_./]+/g, ' ')
-    .replace(/[#]/g, '#')
+    .replace(/[^a-z0-9#]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-function scoreHeader(normalized: string, aliases: string[]): number {
-  let best = 0
-  for (const alias of aliases) {
-    let score = 0
-    if (normalized === alias) score = 100 + alias.length
-    else if (normalized.startsWith(`${alias} `) || alias.startsWith(`${normalized} `)) score = 40 + alias.length
-    else if (normalized.includes(alias)) score = 10 + alias.length
-    if (score > best) best = score
-  }
-  return best
+function isBlocked(key: ColumnKey, header: string): boolean {
+  return (BLOCKED[key] ?? []).some((blocked) => header === normalizeHeader(blocked))
+}
+
+function scoreHeader(header: string, alias: string): number {
+  const want = normalizeHeader(alias)
+  if (!want || !header) return 0
+  if (header === want) return 1000 + want.length
+  return 0
 }
 
 export function detectHeaderRow(rows: unknown[][]): number {
@@ -46,10 +58,12 @@ export function detectHeaderRow(rows: unknown[][]): number {
     const cells = rows[i] ?? []
     let score = 0
     for (const cell of cells) {
-      const n = normalizeHeader(cell)
-      if (!n) continue
+      const header = normalizeHeader(cell)
+      if (!header) continue
       for (const aliases of Object.values(ALIASES)) {
-        score += scoreHeader(n, aliases)
+        for (const alias of aliases) {
+          score += scoreHeader(header, alias)
+        }
       }
     }
     if (score > bestScore) {
@@ -64,21 +78,19 @@ export function detectHeaderRow(rows: unknown[][]): number {
 export function mapColumns(headerRow: unknown[]): Partial<Record<ColumnKey, number>> {
   const mapped: Partial<Record<ColumnKey, number>> = {}
   const used = new Set<number>()
+  const headers = headerRow.map((cell) => normalizeHeader(cell))
 
   for (const [key, aliases] of Object.entries(ALIASES) as Array<[ColumnKey, string[]]>) {
-    let bestCol = -1
-    let bestScore = 0
-    headerRow.forEach((cell, col) => {
-      if (used.has(col)) return
-      const score = scoreHeader(normalizeHeader(cell), aliases)
-      if (score > bestScore) {
-        bestScore = score
-        bestCol = col
+    for (const alias of aliases) {
+      const want = normalizeHeader(alias)
+      const col = headers.findIndex(
+        (header, index) => !used.has(index) && header === want && !isBlocked(key, header),
+      )
+      if (col >= 0) {
+        mapped[key] = col
+        used.add(col)
+        break
       }
-    })
-    if (bestCol >= 0 && bestScore > 0) {
-      mapped[key] = bestCol
-      used.add(bestCol)
     }
   }
 
