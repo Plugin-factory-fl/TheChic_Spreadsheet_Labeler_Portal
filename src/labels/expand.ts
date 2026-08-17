@@ -17,14 +17,22 @@ function sellingPrice(row: InventoryRow): number | null {
 
 export function rowToPayload(row: InventoryRow): LabelPayload {
   const itemNumber = row.itemNumber || row.itemName
+  const sale = sellingPrice(row)
+  const retail = row.retailPrice
+  const showOrig =
+    retail != null &&
+    retail > 0 &&
+    sale != null &&
+    Math.abs(retail - sale) > 0.001
+
   return {
-    vendorItemName: row.vendorItemName,
-    itemName: row.itemName,
+    itemName: row.itemName || row.vendorItemName || itemNumber,
     deptCode: row.deptCode,
     vendorCode: row.vendorCode,
     color: row.color,
     size: row.size,
-    price: formatMoney(sellingPrice(row)),
+    salePrice: formatMoney(sale),
+    origPrice: showOrig ? `orig:${formatMoney(retail)}` : '',
     itemNumber,
     barcodeValue: itemNumber,
   }

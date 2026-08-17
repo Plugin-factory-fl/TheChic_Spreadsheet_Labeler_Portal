@@ -102,15 +102,14 @@ function paintPreview() {
   const label = rowToPayload(row)
   preview.innerHTML = `
     <div class="preview-copy">
-      <div>${escapeHtml(label.vendorItemName)}</div>
       <div>${escapeHtml(label.itemName)}</div>
       <div class="preview-split"><span>${escapeHtml(label.deptCode)}</span><span>${escapeHtml(label.vendorCode)}</span></div>
       <div>${escapeHtml(label.color)}</div>
-      <div class="preview-split"><span>${escapeHtml(label.size)}</span><span>${escapeHtml(label.price)}</span></div>
+      <div class="preview-split"><span>${escapeHtml(label.size)}</span><span>${escapeHtml(label.salePrice)}</span></div>
+      <div class="preview-orig">${escapeHtml(label.origPrice)}</div>
     </div>
     <div class="preview-code">
       <div class="preview-barcode"></div>
-      <div class="preview-item">${escapeHtml(label.itemNumber)}</div>
     </div>
   `
 }

@@ -1,42 +1,34 @@
 # Label design
 
-Printed labels copy BridalLive’s default Avery 5160 layout (see the store’s `LABEL EXAMPLE.pdf`).
+Printed labels copy BridalLive’s default product tag (the store’s physical Avery 5160 sticker and the Word field map).
 
-Each sticker is **2.625" wide × 1" tall**, Helvetica 8pt, 12pt line spacing, no border.
+Each sticker is **2.625" wide × 1" tall**, Helvetica 8pt, no border.
 
 ## Fields on the sticker
 
 ```
-Vendor Item Name                         [barcode]
-Item Name                                  item #
+Item Name                                    [barcode]
 Dept Code        Vendor Code
 Color
-Size             $price
+Size             $sale
+                 orig:$retail
 ```
 
-Price is the sale price when it is greater than zero, otherwise retail. It prints as `$998.99`. The barcode encodes the Item #, with that number centered under the bars.
-
-## Spreadsheet scan
-
-The parser finds the header row by exact column names, then maps only those names:
-
-| Spreadsheet column | Label field |
+| Spreadsheet column | On the tag |
 | --- | --- |
-| Vendor Item Name | Line 1 |
-| Item Name | Line 2 |
-| Dept Code | Line 3 left |
-| Vendor Code | Line 3 right |
-| Color | Line 4 |
-| Size | Line 5 left |
-| Sale Price / Retail Price | Line 5 right |
-| Item # (or Barcode) | Barcode and number under bars |
+| Item Name | Top line |
+| Dept Code | Line 2 left |
+| Vendor Code | Line 2, tabbed |
+| Color | Line 3 |
+| Size | Line 4 left |
+| Sale Price | Line 4, tabbed (`$1,199.99`) |
+| Retail Price | Under the sale price as `orig:$1,499.99`, only when it differs from sale |
+| Item # / Barcode | Barcode on the right (no number under the bars) |
 | O/H Qty | Copies, when that option is on |
 
 `Item Number` is used only if there is no `Item #` / `Barcode` column. `Accent Color`, `In Stock`, and cost columns are ignored.
 
 ## Avery 5160 sheet (portrait)
-
-Geometry matches BridalLive’s PDF (and measured 5160 stock), not Word’s rounded 0.1875" / 2.75" figures.
 
 | Property | Value |
 | --- | --- |
