@@ -39,6 +39,8 @@ jobs:
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Install
         run: npm ci
@@ -46,7 +48,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || '/TheChic_Spreadsheet_Labeler_Portal' }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

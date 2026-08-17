@@ -2,12 +2,10 @@ import { expandSelectedRows, rowToPayload } from './labels/expand'
 import { clampRange, pageCountForLabels } from './labels/layout'
 import { buildLabelPdf, openPdfInNewTab } from './labels/pdf'
 import { AVERY_5160 } from './labels/templates'
-import { mappedFieldLabels, parseSpreadsheet } from './spreadsheet/parse'
+import { parseSpreadsheet } from './spreadsheet/parse'
 import type { InventoryRow, ParseResult } from './spreadsheet/types'
 import { escapeHtml, formatMoney } from './ui/html'
 import './styles.css'
-
-type GridMode = 'start' | 'end'
 
 const sheet = AVERY_5160
 
@@ -17,7 +15,7 @@ const state = {
   startCol: 1,
   endRow: sheet.rows,
   endCol: sheet.columns,
-  gridMode: 'start' as GridMode,
+  picking: 'start' as 'start' | 'end',
   copiesFromQty: true,
 }
 
@@ -27,14 +25,10 @@ function $(id: string): HTMLElement {
   return el
 }
 
-function show(id: string, visible: boolean) {
-  $(id).hidden = !visible
-}
-
 function setStatus(id: string, text: string, kind: '' | 'success' | 'error' = '') {
   const el = $(id)
   el.textContent = text
-  el.className = kind ? `status ${kind}` : id === 'print-status' ? 'status' : 'muted'
+  el.className = kind ? `status ${kind}` : 'status'
 }
 
 function selectedRows(): InventoryRow[] {
@@ -50,25 +44,22 @@ function currentRange() {
 }
 
 function paintGrid() {
-  const grid = $('label-grid')
   const range = currentRange()
   state.startRow = range.startRow
   state.startCol = range.startCol
   state.endRow = range.endRow
   state.endCol = range.endCol
+  $('start-label').textContent = `${range.startRow},${range.startCol}`
+  $('end-label').textContent = `${range.endRow},${range.endCol}`
 
-  $('start-row').textContent = String(range.startRow)
-  $('start-col').textContent = String(range.startCol)
-  $('end-row').textContent = String(range.endRow)
-  $('end-col').textContent = String(range.endCol)
-  $('slot-count').textContent = String(range.endIndex - range.startIndex + 1)
-
-  grid.querySelectorAll<HTMLButtonElement>('.label-grid-cell').forEach((cell) => {
-    const index = Number(cell.dataset.index)
-    cell.classList.toggle('is-range', index >= range.startIndex && index <= range.endIndex)
-    cell.classList.toggle('is-start', index === range.startIndex)
-    cell.classList.toggle('is-end', index === range.endIndex)
-  })
+  $('label-grid')
+    .querySelectorAll<HTMLButtonElement>('.label-grid-cell')
+    .forEach((cell) => {
+      const index = Number(cell.dataset.index)
+      cell.classList.toggle('is-range', index >= range.startIndex && index <= range.endIndex)
+      cell.classList.toggle('is-start', index === range.startIndex)
+      cell.classList.toggle('is-end', index === range.endIndex)
+    })
 }
 
 function buildGrid() {
@@ -79,18 +70,18 @@ function buildGrid() {
       const cell = document.createElement('button')
       cell.type = 'button'
       cell.className = 'label-grid-cell'
-      cell.dataset.row = String(row)
-      cell.dataset.col = String(col)
       cell.dataset.index = String((row - 1) * sheet.columns + (col - 1))
       cell.title = `Row ${row}, column ${col}`
       cell.textContent = `${row},${col}`
       cell.addEventListener('click', () => {
-        if (state.gridMode === 'start') {
+        if (state.picking === 'start') {
           state.startRow = row
           state.startCol = col
+          state.picking = 'end'
         } else {
           state.endRow = row
           state.endCol = col
+          state.picking = 'start'
         }
         paintGrid()
         paintSelectionSummary()
@@ -105,18 +96,15 @@ function paintPreview() {
   const preview = $('label-preview')
   const row = selectedRows()[0] ?? state.parse?.rows[0]
   if (!row) {
-    preview.innerHTML = '<p class="muted small">Select an item to preview.</p>'
+    preview.replaceChildren()
     return
   }
   const label = rowToPayload(row)
   preview.innerHTML = `
-    <div class="preview-variants">
-      ${escapeHtml(label.variantColors.join(' ') || label.color)}
-      <div class="preview-meta">${escapeHtml([label.vendorCode, label.deptCode].filter(Boolean).join(' · '))}</div>
-    </div>
+    <div class="preview-variants">${escapeHtml(label.variantColors.join(' ') || label.color)}</div>
     <div class="preview-box">${escapeHtml(label.size)}<br />${escapeHtml(label.color)}</div>
     <div class="preview-msrp">${escapeHtml(label.msrp)}</div>
-    <div class="preview-barcode" aria-hidden="true"></div>
+    <div class="preview-barcode"></div>
     <div class="preview-sale">${escapeHtml(label.salePrice)}</div>
     <div class="preview-item">Item # ${escapeHtml(label.itemNumber)}</div>
   `
@@ -126,24 +114,20 @@ function paintItemList() {
   const list = $('item-list')
   const rows = state.parse?.rows ?? []
   if (!rows.length) {
-    list.innerHTML = '<li class="muted">No items loaded.</li>'
+    list.innerHTML = '<li class="item-meta">No items found in this file.</li>'
     return
   }
 
   list.innerHTML = rows
     .map((row) => {
-      const detail = [row.size, row.color].filter(Boolean).join(' / ')
-      const name = row.itemName && row.itemName !== row.itemNumber ? ` — ${escapeHtml(row.itemName)}` : ''
+      const detail = [row.size, row.color].filter(Boolean).join(' · ')
       return `
         <li>
           <label>
             <input type="checkbox" data-id="${row.id}" ${row.selected ? 'checked' : ''} />
             <span>
-              <code>${escapeHtml(row.itemNumber || row.itemName)}</code>
-              × ${row.quantity}${name}
-              ${detail ? ` · ${escapeHtml(detail)}` : ''}
-              ${row.deptCode ? `<span class="tag">${escapeHtml(row.deptCode)}</span>` : ''}
-              <span class="muted small"> · ${formatMoney(row.salePrice ?? row.retailPrice)}</span>
+              <span class="item-id">${escapeHtml(row.itemNumber || row.itemName)}</span>
+              <span class="item-meta">${escapeHtml(detail || 'No size/color')} · ${formatMoney(row.salePrice ?? row.retailPrice)} · qty ${row.quantity}</span>
             </span>
           </label>
         </li>`
@@ -152,8 +136,7 @@ function paintItemList() {
 
   list.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => {
     input.addEventListener('change', () => {
-      const id = Number(input.dataset.id)
-      const row = state.parse?.rows.find((item) => item.id === id)
+      const row = state.parse?.rows.find((item) => item.id === Number(input.dataset.id))
       if (row) row.selected = input.checked
       paintSelectionSummary()
       paintPreview()
@@ -162,57 +145,58 @@ function paintItemList() {
 }
 
 function paintSelectionSummary() {
+  if (!state.parse) {
+    $('selection-summary').textContent = ''
+    return
+  }
   const count = labelCount()
   const range = currentRange()
   const pages = pageCountForLabels(count, sheet, range.startIndex, range.endIndex)
-  const firstPageSlots = range.endIndex - range.startIndex + 1
-  const overflow =
-    count > firstPageSlots
-      ? ` First sheet uses ${firstPageSlots} slot(s); remaining labels start at 1,1 on the next sheet.`
-      : ''
-  $('selection-summary').textContent = state.parse
-    ? `${selectedRows().length} row(s) selected · ${count} label(s) · ${pages || 0} page(s).${overflow}`
-    : ''
+  $('selection-summary').textContent =
+    `${selectedRows().length} selected · ${count} labels · ${pages} sheet${pages === 1 ? '' : 's'}`
 }
 
-function showPrintScreen(result: ParseResult) {
+function showPrint(result: ParseResult) {
   state.parse = result
-  const fields = mappedFieldLabels(result.mapped).join(', ')
-  $('file-summary').textContent =
-    `${result.fileName} · ${result.rows.length} item(s) from “${result.sheetName}” (header row ${result.headerRow}). Mapped: ${fields}.`
+  $('file-summary').textContent = `${result.fileName} · ${result.rows.length} items`
+  $('drop-title').textContent = result.fileName
   paintItemList()
   paintPreview()
   paintSelectionSummary()
-  show('screen-upload', false)
-  show('screen-print', true)
+  $('print-panel').hidden = false
+  $('print-panel').scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 async function handleFile(file: File) {
   setStatus('upload-status', `Reading ${file.name}…`)
+  $('drop-title').textContent = `Opening ${file.name}`
   try {
     const result = await parseSpreadsheet(file)
-    setStatus('upload-status', '')
-    showPrintScreen(result)
+    setStatus('upload-status', `${result.rows.length} items ready to print.`, 'success')
+    showPrint(result)
   } catch (err) {
+    console.error(err)
     setStatus(
       'upload-status',
       err instanceof Error ? err.message : 'Could not read that spreadsheet.',
       'error',
     )
+    $('drop-title').textContent = 'Drop your spreadsheet here'
   }
 }
 
 async function printLabels() {
   const labels = expandSelectedRows(selectedRows(), state.copiesFromQty)
   if (!labels.length) {
-    setStatus('print-status', 'Select at least one item to print.', 'error')
+    setStatus('print-status', 'Select at least one item first.', 'error')
     return
   }
 
   const range = currentRange()
   const printBtn = $('btn-print') as HTMLButtonElement
   printBtn.disabled = true
-  setStatus('print-status', 'Generating PDF…')
+  printBtn.textContent = 'Preparing PDF…'
+  setStatus('print-status', '')
   try {
     const pdfBytes = await buildLabelPdf(
       labels,
@@ -223,21 +207,18 @@ async function printLabels() {
       range.endCol,
     )
     openPdfInNewTab(pdfBytes)
-    const pages = pageCountForLabels(
-      labels.length,
-      sheet,
-      range.startIndex,
-      range.endIndex,
-    )
+    const pages = pageCountForLabels(labels.length, sheet, range.startIndex, range.endIndex)
     setStatus(
       'print-status',
-      `Generated ${labels.length} label(s) on ${pages} page(s). Print at 100% scale — do not use Fit to page.`,
+      `${labels.length} labels on ${pages} sheet${pages === 1 ? '' : 's'}. Print at 100% scale.`,
       'success',
     )
   } catch (err) {
+    console.error(err)
     setStatus('print-status', err instanceof Error ? err.message : 'Print failed.', 'error')
   } finally {
     printBtn.disabled = false
+    printBtn.textContent = 'Print labels'
   }
 }
 
@@ -249,6 +230,9 @@ export function mountApp() {
 
   const dropzone = $('dropzone')
   const fileInput = $('file-input') as HTMLInputElement
+  const form = $('upload-form') as HTMLFormElement
+
+  form.addEventListener('submit', (event) => event.preventDefault())
 
   const onFiles = (files: FileList | null) => {
     const file = files?.[0]
@@ -270,14 +254,7 @@ export function mountApp() {
     })
   })
   dropzone.addEventListener('drop', (event) => {
-    const drag = event as DragEvent
-    onFiles(drag.dataTransfer?.files ?? null)
-  })
-
-  document.querySelectorAll<HTMLInputElement>('input[name="grid-mode"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      if (input.checked) state.gridMode = input.value as GridMode
-    })
+    onFiles((event as DragEvent).dataTransfer?.files ?? null)
   })
 
   $('copies-from-qty').addEventListener('change', (event) => {
@@ -306,10 +283,10 @@ export function mountApp() {
   $('btn-new-file').addEventListener('click', () => {
     state.parse = null
     fileInput.value = ''
+    $('print-panel').hidden = true
+    $('drop-title').textContent = 'Drop your spreadsheet here'
     setStatus('upload-status', '')
     setStatus('print-status', '')
-    show('screen-print', false)
-    show('screen-upload', true)
   })
 
   $('btn-print').addEventListener('click', () => {

@@ -3,124 +3,97 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Chic Boutique · Spreadsheet Labeler</title>
+    <title>The Chic Boutique · Labeler</title>
     <meta
       name="description"
       content="Upload a BridalLive inventory spreadsheet and print Avery 5160 product labels."
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <div class="shell">
-      <header class="topbar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">CB</span>
-          <div>
-            <p class="brand-kicker">The Chic Boutique</p>
-            <h1>Spreadsheet Labeler</h1>
-          </div>
-        </div>
-        <p class="topbar-note">Avery 5160 / 8160 · 30-up</p>
+    <div class="page">
+      <header class="hero">
+        <p class="eyebrow">The Chic Boutique</p>
+        <h1>Label printer</h1>
+        <p class="hero-copy">Upload a spreadsheet, choose where the sheet starts, and print.</p>
       </header>
 
-      <main>
-        <section id="screen-upload" class="screen" aria-labelledby="upload-title">
-          <h2 id="upload-title">Upload inventory</h2>
-          <p class="lead">
-            Drop a BridalLive <strong>.xlsx</strong> or <strong>.csv</strong> export. Column names are
-            detected automatically — then you pick a start and end label and print.
-          </p>
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <h2 id="upload-title" class="visually-hidden">Upload inventory</h2>
+        <form id="upload-form" class="upload-form">
+          <label class="dropzone" id="dropzone">
+            <input
+              id="file-input"
+              name="spreadsheet"
+              type="file"
+              accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            />
+            <span class="drop-icon" aria-hidden="true"></span>
+            <span class="drop-title" id="drop-title">Drop your spreadsheet here</span>
+            <span class="drop-sub">.xlsx or .csv from BridalLive</span>
+            <span class="choose-btn">Choose file</span>
+          </label>
+        </form>
+        <p class="status" id="upload-status" role="status"></p>
+        <p class="hint">
+          <a id="sample-link" href="./sample-inventory.csv">Try the sample file</a>
+        </p>
+      </section>
 
-          <form id="upload-form">
-            <label class="dropzone" id="dropzone" for="file-input">
-              <input
-                id="file-input"
-                name="spreadsheet"
-                type="file"
-                accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              />
-              <span class="dropzone-title">Drag and drop your spreadsheet</span>
-              <span class="dropzone-sub">or click to choose a file</span>
+      <section id="print-panel" class="print-panel" hidden>
+        <div class="print-toolbar">
+          <div>
+            <h2>Ready to print</h2>
+            <p class="file-chip" id="file-summary"></p>
+          </div>
+          <button type="button" class="text-btn" id="btn-new-file">Use a different file</button>
+        </div>
+
+        <div class="print-grid">
+          <article class="card">
+            <h3>Where should printing start?</h3>
+            <p class="card-help">
+              Click the first empty label, then the last one to fill on this sheet.
+            </p>
+            <div id="label-grid" class="label-grid" role="grid" aria-label="Avery 5160 sheet"></div>
+            <p class="grid-caption">
+              From <strong id="start-label">1,1</strong> to <strong id="end-label">10,3</strong>
+            </p>
+          </article>
+
+          <article class="card items-card">
+            <div class="items-head">
+              <h3>Items</h3>
+              <div class="item-actions">
+                <button type="button" class="text-btn" id="btn-select-all">All</button>
+                <button type="button" class="text-btn" id="btn-select-none">None</button>
+              </div>
+            </div>
+            <label class="qty-toggle">
+              <input type="checkbox" id="copies-from-qty" checked />
+              One label per quantity on hand
             </label>
-          </form>
+            <ul id="item-list" class="item-list"></ul>
+            <p class="selection-line" id="selection-summary"></p>
+          </article>
+        </div>
 
-          <p class="muted" id="upload-status" role="status"></p>
-          <p class="muted small">
-            Need a dry run?
-            <a id="sample-link" href="./sample-inventory.csv" download>Download a sample spreadsheet</a>
-          </p>
-        </section>
-
-        <section id="screen-print" class="screen" hidden aria-labelledby="print-title">
-          <div class="print-header">
-            <div>
-              <h2 id="print-title">Print labels</h2>
-              <p class="muted" id="file-summary"></p>
-            </div>
-            <button type="button" class="btn btn-ghost" id="btn-new-file">Upload another file</button>
+        <div class="print-bar">
+          <div id="label-preview" class="label-preview" aria-hidden="true"></div>
+          <div class="print-bar-copy">
+            <p class="print-bar-title">Avery 5160 · 30 labels per sheet</p>
+            <p class="print-bar-note">In the print dialog, set scale to 100%. Do not use Fit to page.</p>
+            <p class="status" id="print-status" role="status"></p>
           </div>
-
-          <div class="print-layout">
-            <div class="stack">
-              <fieldset class="card">
-                <legend>Sheet start and end</legend>
-                <p class="muted small">
-                  On a partially used Avery sheet, click <strong>Begin</strong> on the first empty
-                  label, then <strong>End</strong> on the last label to fill. Printing goes
-                  left-to-right, top-to-bottom. Extra labels continue on the next sheet from slot 1,1.
-                </p>
-                <div class="grid-mode" role="radiogroup" aria-label="Grid selection mode">
-                  <label class="chip">
-                    <input type="radio" name="grid-mode" value="start" checked />
-                    Begin
-                  </label>
-                  <label class="chip">
-                    <input type="radio" name="grid-mode" value="end" />
-                    End
-                  </label>
-                </div>
-                <div class="label-grid-wrap">
-                  <div id="label-grid" class="label-grid" role="grid" aria-label="Avery 5160 start and end"></div>
-                </div>
-                <p class="muted small label-grid-caption">
-                  Begin: row <strong id="start-row">1</strong>, column <strong id="start-col">1</strong>
-                  · End: row <strong id="end-row">10</strong>, column <strong id="end-col">3</strong>
-                  · <span id="slot-count">30</span> slots on this sheet
-                </p>
-              </fieldset>
-
-              <fieldset class="card preview-card">
-                <legend>Label preview</legend>
-                <div id="label-preview" class="label-preview" aria-live="polite"></div>
-                <p class="muted small">
-                  Variants top-left, original price struck through, sale price, size/color, barcode,
-                  item #. Print at <strong>100% scale</strong> — do not use Fit to page.
-                </p>
-              </fieldset>
-            </div>
-
-            <div class="stack">
-              <fieldset class="card">
-                <legend>Items to print</legend>
-                <div class="btn-row">
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-select-all">Select all</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-select-none">Select none</button>
-                </div>
-                <label class="check-inline">
-                  <input type="checkbox" id="copies-from-qty" checked />
-                  One label per on-hand quantity
-                </label>
-                <ul id="item-list" class="item-list"></ul>
-                <p class="muted small" id="selection-summary"></p>
-                <button type="button" class="btn btn-primary btn-block" id="btn-print">
-                  Print selected labels (PDF)
-                </button>
-                <p class="status" id="print-status" role="status"></p>
-              </fieldset>
-            </div>
-          </div>
-        </section>
-      </main>
+          <button type="button" class="print-btn" id="btn-print">Print labels</button>
+        </div>
+      </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

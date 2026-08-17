@@ -70,9 +70,31 @@ async function readCsv(file: File): Promise<{ sheetName: string; table: unknown[
   }
 }
 
+type ExcelJSWorkbook = {
+  xlsx: { load: (data: ArrayBuffer) => Promise<unknown> }
+  worksheets: Array<{
+    name?: string
+    eachRow: (
+      options: { includeEmpty: boolean },
+      cb: (row: {
+        eachCell: (
+          options: { includeEmpty: boolean },
+          cb: (cell: { value: unknown }, colNumber: number) => void,
+        ) => void
+      }) => void,
+    ) => void
+  }>
+}
+
 async function readXlsx(file: File): Promise<{ sheetName: string; table: unknown[][] }> {
-  const mod = await import('exceljs')
-  const ExcelJS = 'default' in mod && mod.default ? mod.default : mod
+  const mod = (await import('exceljs')) as unknown as {
+    default?: { Workbook: new () => ExcelJSWorkbook }
+    Workbook?: new () => ExcelJSWorkbook
+  }
+  const ExcelJS = mod.default ?? mod
+  if (!ExcelJS.Workbook) {
+    throw new Error('Could not load the Excel reader in this browser. Try a CSV export instead.')
+  }
   const workbook = new ExcelJS.Workbook()
   await workbook.xlsx.load(await file.arrayBuffer())
   const sheet = workbook.worksheets[0]
