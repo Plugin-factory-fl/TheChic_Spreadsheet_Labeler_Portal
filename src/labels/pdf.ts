@@ -1,0 +1,70 @@
+import { PDFDocument, StandardFonts } from 'pdf-lib'
+import { drawLabel } from './draw-label'
+import { labelsPerPage, slotPosition, startSlotIndex } from './layout'
+import type { AverySheetSpec } from './templates'
+import type { LabelPayload } from './types'
+
+const IN_TO_PT = 72
+
+export async function buildLabelPdf(
+  labels: LabelPayload[],
+  sheet: AverySheetSpec,
+  startRow = 1,
+  startCol = 1,
+  endRow = sheet.rows,
+  endCol = sheet.columns,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create()
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold)
+  const fonts = { regular: font, bold: fontBold }
+
+  const perPage = labelsPerPage(sheet)
+  const firstStart = startSlotIndex(sheet, startRow, startCol)
+  const firstEnd = startSlotIndex(sheet, endRow, endCol)
+  const firstPageLast = Math.max(firstStart, firstEnd)
+
+  let page = doc.addPage([sheet.pageWidthIn * IN_TO_PT, sheet.pageHeightIn * IN_TO_PT])
+  let isFirstPage = true
+  let slot = firstStart
+
+  for (let i = 0; i < labels.length; i++) {
+    if (isFirstPage && slot > firstPageLast) {
+      page = doc.addPage([sheet.pageWidthIn * IN_TO_PT, sheet.pageHeightIn * IN_TO_PT])
+      isFirstPage = false
+      slot = 0
+    } else if (!isFirstPage && i > 0 && slot % perPage === 0) {
+      page = doc.addPage([sheet.pageWidthIn * IN_TO_PT, sheet.pageHeightIn * IN_TO_PT])
+    }
+
+    const slotOnPage = isFirstPage ? slot : slot % perPage
+    const { xIn, yIn } = slotPosition(sheet, slotOnPage)
+    drawLabel(
+      page,
+      labels[i]!,
+      {
+        xIn,
+        yIn,
+        widthIn: sheet.labelWidthIn,
+        heightIn: sheet.labelHeightIn,
+      },
+      fonts,
+    )
+    slot += 1
+  }
+
+  return doc.save()
+}
+
+export function openPdfInNewTab(pdfBytes: Uint8Array): void {
+  const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const opened = window.open(`${url}#zoom=100`, '_blank', 'noopener')
+  if (!opened) {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'chic-boutique-labels.pdf'
+    link.click()
+  }
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

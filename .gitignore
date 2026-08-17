@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.env
+.env.*
+*.log
+
+# Nested BridalLive Helper clone — keep source for reference, skip git/build output
+BridalLiveHelper_CE SOURCE CODE/.git/
+BridalLiveHelper_CE SOURCE CODE/node_modules/
+BridalLiveHelper_CE SOURCE CODE/dist/
+BridalLiveHelper_CE SOURCE CODE/*.zip
