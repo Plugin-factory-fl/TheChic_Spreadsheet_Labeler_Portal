@@ -36,8 +36,8 @@ Size             $sale
 | Grid | 3 columns × 10 rows |
 | Label | 2.625" × 1" |
 | Top / bottom margin | 0.5" |
-| Left / right margin | 0.15625" (11.25 pt) |
-| Horizontal pitch | 2.78125" |
+| Left / right margin | 0.1875" (13.5 pt) |
+| Horizontal pitch | 2.75" (1/8" gap) |
 | Vertical pitch | 1" (labels touch) |
 
 Printing fills left to right, top to bottom. Print at **100% scale**. Do not use Fit to page.

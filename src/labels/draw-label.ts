@@ -9,21 +9,26 @@ const FONT_SIZE = 8
 const ORIG_SIZE = 8
 const LINE_GAP = 12
 const TITLE_GAP = 16
+const ORIG_GAP = 8
 
 /**
- * BridalLive default Avery 5160 tag (physical label + Word field map).
- * Slot origin matches measured 5160 stock / BridalLive PDF: (11.25pt, 684pt).
+ * Inner offsets from BridalLive’s default 5160 PDF (BRIDALLIVE LABEL.pdf)
+ * relative to the Avery Word slot origin (13.5pt, 684pt).
+ *
+ * Page coords for slot 1,1:
+ *   text 23 / 73.28, baselines 740, 724, 712, 700, orig 692
+ *   barcode form 0.95× at (128.5, 692.86), bars 18×0.95 pt
  */
-const TEXT_X = 11.75
-const COL2_X = 62.03
-const FIRST_BASELINE = 58
-const BARCODE_X = 117.25
-const BAR_Y = 6
-const BAR_H = 28
+const TEXT_X = 9.5
+const COL2_X = 59.78
+const FIRST_BASELINE = 56
+const BARCODE_X = 115
+const BAR_Y = 18.037
+const BAR_H = 17.1
 const BARCODE_W = 60.04
 const NAME_MAX = 101.5
 const COL1_MAX = 46.28
-const COL2_MAX = 54
+const COL2_MAX = 55
 
 export type LabelDrawFonts = {
   regular: PDFFont
@@ -89,7 +94,7 @@ export function drawLabel(
   const line2 = line1 - TITLE_GAP
   const line3 = line2 - LINE_GAP
   const line4 = line3 - LINE_GAP
-  const origY = line4 - 10
+  const origY = line4 - ORIG_GAP
 
   drawLine(page, payload.itemName, left, line1, font, NAME_MAX)
   drawLine(page, payload.deptCode, left, line2, font, COL1_MAX)

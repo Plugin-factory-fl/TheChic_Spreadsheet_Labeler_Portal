@@ -1,17 +1,13 @@
 /**
  * Avery 5160 / 8160 — US Letter, 30-up.
  *
- * Product size from Avery: 1" × 2-5/8", 3×10 on 8.5"×11".
  * @see https://www.avery.com/templates/5160
  *
- * Horizontal origin/pitch follow the physical sheet (and BridalLive's own
- * label PDF), not Word's rounded 0.1875" / 2.75" figures:
- *   left  = 0.15625" (11.25pt)
- *   pitch = 2.78125" (200.25pt)
+ * Canonical Word / Adobe 5160 sheet:
+ *   label 2.625" × 1", 3×10, 0.5" top, 0.1875" left, 2.75" horizontal pitch.
  *
- * Confirmed against BridalLive "LABEL EXAMPLE.pdf":
- *   page 612×792pt, first-line baseline (23pt, 740pt), 8pt Helvetica,
- *   12pt leading, second column at x=73.28pt, barcode at (128.5pt, 685.73pt).
+ * Slot 1,1 content is copied from BridalLive’s own 5160 PDF
+ * (BRIDALLIVE LABEL.pdf): first baseline (23, 740), 8pt Helvetica.
  */
 export type AverySheetSpec = {
   id: string
@@ -40,8 +36,8 @@ export const AVERY_5160: AverySheetSpec = {
   labelWidthIn: 2.625,
   labelHeightIn: 1,
   marginTopIn: 0.5,
-  marginLeftIn: 0.15625,
-  horizontalPitchIn: 2.78125,
+  marginLeftIn: 0.1875,
+  horizontalPitchIn: 2.75,
   verticalPitchIn: 1,
 }
 
