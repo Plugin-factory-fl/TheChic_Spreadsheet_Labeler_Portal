@@ -1,13 +1,12 @@
 export type LabelPayload = {
-  itemNumber: string
-  vendorCode: string
-  deptCode: string
+  vendorItemName: string
   itemName: string
-  size: string
+  deptCode: string
+  vendorCode: string
   color: string
-  msrp: string
-  salePrice: string
-  variantColors: string[]
+  size: string
+  price: string
+  itemNumber: string
   barcodeValue: string
 }
 

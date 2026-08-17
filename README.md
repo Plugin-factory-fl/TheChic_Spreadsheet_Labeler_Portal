@@ -20,14 +20,14 @@ The parser looks at the first rows, finds the header line, and maps columns by n
 
 | Spreadsheet column | On the label |
 | --- | --- |
-| Item # / barcode | Barcode and `Item #` |
-| Vendor Code | Small meta line |
-| Dept Code | Small meta line |
-| Item Name | Small meta line (if different from item #) |
-| Description / Long Description | Color variants (top left) |
-| Color, Size | Boxed size / color |
-| Retail Price | Struck-through original price |
-| Sale Price | Sale price |
+| Vendor Item Name | Line 1 |
+| Item Name | Line 2 |
+| Dept Code | Line 3 left |
+| Vendor Code | Line 3 right |
+| Color | Line 4 |
+| Size | Line 5 left |
+| Sale Price (else Retail Price) | Line 5 right, as `$998.99` |
+| Item # / barcode | Barcode and number under the bars |
 | O/H Qty | Copies per row (optional) |
 
 See [docs/LABELS.md](docs/LABELS.md) for the Avery geometry and BridalLive field layout.
@@ -60,4 +60,4 @@ Requires Node 20+.
 
 ## Design reference
 
-Label drawing, Avery 5160 geometry, the 3×10 start grid, and the print-PDF flow follow the **Labels** view in `BridalLiveHelper_CE SOURCE CODE` (the Chrome helper already used in the store). Spreadsheet fields follow the boutique’s BridalLive product tag: vendor code, department code, item name, sale price, original retail, color, size, and item barcode.
+Printed labels match BridalLive’s default Avery 5160 PDF (Helvetica 8pt, five text lines, barcode on the right, no border). Sheet geometry follows that PDF: 0.5" top, 0.15625" left, 2.78125" horizontal pitch. Spreadsheet parsing still uses the boutique’s BridalLive inventory export.

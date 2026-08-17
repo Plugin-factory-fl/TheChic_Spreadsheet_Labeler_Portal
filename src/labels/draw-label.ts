@@ -1,15 +1,34 @@
-import type { PDFPage } from 'pdf-lib'
+import type { PDFFont, PDFPage } from 'pdf-lib'
 import { rgb } from 'pdf-lib'
 import { drawCode128Barcode } from './barcode'
 import type { LabelPayload } from './types'
 
 const IN_TO_PT = 72
-const BLACK = rgb(0.08, 0.08, 0.1)
-const MUTED = rgb(0.35, 0.32, 0.38)
+const BLACK = rgb(0, 0, 0)
+const FONT_SIZE = 8
+const LINE_GAP = 12
+
+/**
+ * Inner offsets from BridalLive's default 5160 PDF (LABEL EXAMPLE.pdf),
+ * relative to the top-left label slot at (11.25pt, 684pt) on a 612×792pt page.
+ *
+ * Text is Helvetica 8pt, 12pt leading, left column at x+11.75, second
+ * column at x+62.03. Barcode form is placed at (128.5, 685.73) scaled 0.95.
+ */
+const TEXT_X = 11.75
+const COL2_X = 62.03
+const FIRST_BASELINE = 56
+const BARCODE_X = 117.25
+const BAR_Y = 10.907
+const BAR_H = 17.1
+const BARCODE_W = 60.04
+const ITEM_NO_Y = 3.307
+const NAME_MAX = 101.5
+const COL1_MAX = 46.28
+const COL2_MAX = 53.22
 
 export type LabelDrawFonts = {
-  regular: Awaited<ReturnType<import('pdf-lib').PDFDocument['embedFont']>>
-  bold: Awaited<ReturnType<import('pdf-lib').PDFDocument['embedFont']>>
+  regular: PDFFont
 }
 
 export type LabelDrawBox = {
@@ -19,72 +38,44 @@ export type LabelDrawBox = {
   heightIn: number
 }
 
-function boxToPt(box: LabelDrawBox) {
-  return {
-    x: box.xIn * IN_TO_PT,
-    y: box.yIn * IN_TO_PT,
-    w: box.widthIn * IN_TO_PT,
-    h: box.heightIn * IN_TO_PT,
+function fitText(font: PDFFont, value: string, maxWidth: number): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  if (font.widthOfTextAtSize(trimmed, FONT_SIZE) <= maxWidth) return trimmed
+  let cut = trimmed
+  while (cut.length > 1 && font.widthOfTextAtSize(`${cut}…`, FONT_SIZE) > maxWidth) {
+    cut = cut.slice(0, -1)
   }
+  return `${cut}…`
 }
 
-function wrapWords(
-  text: string,
-  font: LabelDrawFonts['regular'],
-  size: number,
-  maxWidth: number,
-  maxLines: number,
-): string[] {
-  const words = text.split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  const lines: string[] = []
-  let current = ''
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word
-    if (font.widthOfTextAtSize(next, size) <= maxWidth) {
-      current = next
-      continue
-    }
-    if (current) lines.push(current)
-    current = word
-    if (lines.length >= maxLines) break
-  }
-  if (current && lines.length < maxLines) lines.push(current)
-  if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
-    const last = lines[maxLines - 1]!
-    lines[maxLines - 1] = `${last.replace(/\s+\S*$/, '')}…`.trim()
-  }
-  return lines
-}
-
-function drawFitted(
+function drawLine(
   page: PDFPage,
-  text: string,
+  value: string,
   x: number,
   y: number,
-  size: number,
-  font: LabelDrawFonts['regular'],
+  font: PDFFont,
   maxWidth: number,
 ): void {
+  const text = fitText(font, value, maxWidth)
   if (!text) return
   page.drawText(text, {
     x,
     y,
-    size,
+    size: FONT_SIZE,
     font,
     color: BLACK,
-    maxWidth,
   })
 }
 
 /**
- * Avery 5160 stock layout (2.625" wide × 1" tall, portrait Letter sheet):
- * TL vendor + dept, then color variants
- * ML original retail (struck, only when it differs from sale)
- * BL sale price
- * TR size / this item's color
- * MR barcode of Item #
- * BR Item #
+ * BridalLive default Avery 5160 label:
+ *
+ * vendor item name                         [barcode]
+ * item name                                   item #
+ * dept          vendor
+ * color
+ * size          $price
  */
 export function drawLabel(
   page: PDFPage,
@@ -92,90 +83,28 @@ export function drawLabel(
   box: LabelDrawBox,
   fonts: LabelDrawFonts,
 ): void {
-  const { x, y, w, h } = boxToPt(box)
-  const pad = 4
-  const midX = x + w * 0.5
-  const leftW = midX - x - pad
-  const rightW = x + w - pad - midX
+  const x = box.xIn * IN_TO_PT
+  const y = box.yIn * IN_TO_PT
+  const font = fonts.regular
+  const left = x + TEXT_X
+  const col2 = x + COL2_X
+  const line1 = y + FIRST_BASELINE
 
-  const idLine = [payload.vendorCode, payload.deptCode].filter(Boolean).join('  ')
-  const variantText =
-    payload.variantColors.length > 0 ? payload.variantColors.join(', ') : payload.color
-  const topLines = wrapWords(
-    [idLine, variantText].filter((line) => line && line !== '—').join(' · '),
-    fonts.regular,
-    6,
-    leftW,
-    2,
-  )
-  let topY = y + h - pad - 6
-  for (const line of topLines) {
-    page.drawText(line, {
-      x: x + pad,
-      y: topY,
-      size: 6,
-      font: fonts.regular,
-      color: BLACK,
-    })
-    topY -= 8
-  }
+  drawLine(page, payload.vendorItemName, left, line1, font, NAME_MAX)
+  drawLine(page, payload.itemName, left, line1 - LINE_GAP, font, NAME_MAX)
+  drawLine(page, payload.deptCode, left, line1 - LINE_GAP * 2, font, COL1_MAX)
+  drawLine(page, payload.vendorCode, col2, line1 - LINE_GAP * 2, font, COL2_MAX)
+  drawLine(page, payload.color, left, line1 - LINE_GAP * 3, font, NAME_MAX)
+  drawLine(page, payload.size, left, line1 - LINE_GAP * 4, font, COL1_MAX)
+  drawLine(page, payload.price, col2, line1 - LINE_GAP * 4, font, COL2_MAX)
 
-  const showOrig = Boolean(
-    payload.msrp &&
-      payload.salePrice &&
-      payload.msrp !== '$—' &&
-      payload.msrp !== payload.salePrice,
-  )
-  if (showOrig) {
-    const msrpSize = 7
-    const msrpY = y + 22
-    const orig = payload.msrp
-    page.drawText(orig, {
-      x: x + pad,
-      y: msrpY,
-      size: msrpSize,
-      font: fonts.regular,
-      color: MUTED,
-    })
-    const msrpW = fonts.regular.widthOfTextAtSize(orig, msrpSize)
-    page.drawLine({
-      start: { x: x + pad - 0.5, y: msrpY + msrpSize * 0.35 },
-      end: { x: x + pad + msrpW + 0.5, y: msrpY + msrpSize * 0.35 },
-      thickness: 0.7,
-      color: MUTED,
-    })
-  }
-
-  page.drawText(payload.salePrice, {
-    x: x + pad,
-    y: y + pad + 2,
-    size: 11,
-    font: fonts.bold,
-    color: BLACK,
-  })
-
-  const boxW = Math.min(rightW, 60)
-  const boxH = 22
-  const boxX = x + w - pad - boxW
-  const boxY = y + h - pad - boxH
-  page.drawRectangle({
-    x: boxX,
-    y: boxY,
-    width: boxW,
-    height: boxH,
-    borderColor: BLACK,
-    borderWidth: 0.7,
-  })
-  drawFitted(page, payload.size || '—', boxX + 3, boxY + boxH - 10, 8, fonts.bold, boxW - 6)
-  drawFitted(page, payload.color || '—', boxX + 3, boxY + 4, 6, fonts.regular, boxW - 6)
-
-  const barcodeH = 16
-  const barcodeY = y + 16
-  drawCode128Barcode(payload.barcodeValue, {
-    x: midX,
-    y: barcodeY,
-    width: rightW,
-    height: barcodeH,
+  const barcodeX = x + BARCODE_X
+  drawCode128Barcode(payload.barcodeValue || payload.itemNumber, {
+    x: barcodeX,
+    y: y + BAR_Y,
+    width: BARCODE_W,
+    height: BAR_H,
+    quietModules: 0,
     fillRect: (rx, ry, rw, rh) => {
       page.drawRectangle({
         x: rx,
@@ -187,14 +116,15 @@ export function drawLabel(
     },
   })
 
-  const itemLabel = `Item # ${payload.itemNumber}`
-  const itemSize = 6.5
-  const itemW = fonts.regular.widthOfTextAtSize(itemLabel, itemSize)
-  page.drawText(itemLabel, {
-    x: Math.max(midX, x + w - pad - itemW),
-    y: y + pad + 2,
-    size: itemSize,
-    font: fonts.regular,
-    color: BLACK,
-  })
+  const itemNo = payload.itemNumber.trim()
+  if (itemNo) {
+    const itemW = font.widthOfTextAtSize(itemNo, FONT_SIZE)
+    page.drawText(itemNo, {
+      x: barcodeX + (BARCODE_W - itemW) / 2,
+      y: y + ITEM_NO_Y,
+      size: FONT_SIZE,
+      font,
+      color: BLACK,
+    })
+  }
 }

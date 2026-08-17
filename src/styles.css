@@ -322,54 +322,55 @@ h1 {
 .label-preview {
   width: 210px;
   height: 80px;
-  padding: 8px 10px;
-  border: 1px solid var(--ink);
-  border-radius: 4px;
+  padding: 6px 8px 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
   background: #fff;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  grid-template-rows: 1fr auto auto;
-  gap: 2px 8px;
-  font-size: 0.62rem;
+  display: flex;
+  gap: 6px;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 8px;
+  line-height: 12px;
+  color: #000;
 }
 
-.preview-variants {
-  grid-column: 1;
-  grid-row: 1;
+.preview-copy {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 
-.preview-box {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  border: 1px solid var(--ink);
-  padding: 3px 5px;
-  min-width: 58px;
-  font-weight: 600;
+.preview-copy > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.preview-msrp {
-  text-decoration: line-through;
-  color: var(--muted);
+.preview-split {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 4px;
 }
 
-.preview-sale {
-  font-size: 0.95rem;
-  font-weight: 650;
+.preview-code {
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 1px;
 }
 
 .preview-barcode {
-  grid-column: 2;
-  grid-row: 2;
-  height: 12px;
-  background: repeating-linear-gradient(90deg, #2b221c 0 1px, transparent 1px 3px);
+  width: 100%;
+  height: 19px;
+  background: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 3px);
 }
 
 .preview-item {
-  grid-column: 2;
-  grid-row: 3;
-  justify-self: end;
+  font-size: 8px;
+  line-height: 12px;
+  text-align: center;
 }
 
 .print-btn {

@@ -43,6 +43,7 @@ export type BarcodeDrawOptions = {
   y: number
   width: number
   height: number
+  quietModules?: number
   fillRect: (x: number, y: number, w: number, h: number) => void
 }
 
@@ -56,7 +57,7 @@ export function drawCode128Barcode(text: string, opts: BarcodeDrawOptions): void
     patterns.push(pat)
     for (const d of pat) modules += Number(d)
   }
-  const quiet = 10
+  const quiet = opts.quietModules ?? 10
   modules += quiet * 2
   const moduleW = opts.width / modules
   let cursor = opts.x + quiet * moduleW
